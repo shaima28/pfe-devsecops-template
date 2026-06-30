@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Generated projects
+generated/
+
+# Local configurations
+project-config.local.yaml
+project-config.*.local.yaml
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+terraform.tfvars
+.terraform.lock.hcl
+
+# Secrets and credentials
+.env
+secrets.yaml
+credentials.json
+*.key
+*.pem
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db

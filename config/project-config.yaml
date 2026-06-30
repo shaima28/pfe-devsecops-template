@@ -1,0 +1,677 @@
+# ============================================================
+# Configuration principale du template DevSecOps réutilisable
+# ============================================================
+
+template:
+  name: reusable-devsecops-template
+  version: "1.0.0"
+  output_directory: generated
+
+# ============================================================
+# Projet général
+# ============================================================
+
+project:
+  name: sample-devsecops-project
+
+  # Identifiant du projet Google Cloud.
+  # Cette valeur n'est généralement pas un secret.
+  gcp_project_id: your-gcp-project-id
+
+  region: europe-west1
+
+  # Zone utilisée pour les nœuds GKE.
+  node_zone: europe-west1-b
+
+  environment: dev
+
+# ============================================================
+# Application
+# ============================================================
+
+application:
+  # Nom lisible de l'application.
+  display_name: Sample Application
+
+  # Nom utilisé dans les ressources Kubernetes.
+  # Minuscules, chiffres et tirets uniquement.
+  resource_name: sample-app
+
+  # Nom du package applicatif.
+  package_name: sample-app
+
+  # Nom de l'image Docker.
+  image_name: sample-app
+
+  technology: nodejs
+
+  runtime_version: "18"
+
+  base_image: node:18-alpine
+
+  workdir: /app
+
+  entrypoint: src/app.js
+
+  install_command: npm ci
+
+  production_install_command: npm install --omit=dev
+
+  syntax_check_command: node --check src/app.js
+
+  test_command: npm test
+
+  start_command: npm start
+
+  container_port: 3000
+
+  service_port: 80
+
+  service_type: ClusterIP
+
+# ============================================================
+# Docker
+# ============================================================
+
+docker:
+  dockerfile_path: Dockerfile
+
+  build_context: .
+
+  push_latest_tag: false
+
+  # Le tag principal sera généré automatiquement à partir du SHA Git.
+  use_commit_sha_tag: true
+
+# ============================================================
+# Git
+# ============================================================
+
+git:
+  default_branch: main
+
+# ============================================================
+# Dépôt GitOps
+# ============================================================
+
+gitops:
+  enabled: true
+
+  repository_owner: your-github-username
+
+  repository_name: your-gitops-repository
+
+  repository_url: https://github.com/your-github-username/your-gitops-repository.git
+
+  branch: main
+
+  destination_server: https://kubernetes.default.svc
+
+  applications_directory: apps
+
+  commit_author_name: github-actions[bot]
+
+  commit_author_email: 41898282+github-actions[bot]@users.noreply.github.com
+
+# ============================================================
+# Pipeline CI
+# ============================================================
+
+ci:
+  enabled: true
+
+  workflow_name: App CI Security
+
+  workflow_file: .github/workflows/ci.yml
+
+  runner: ubuntu-latest
+
+  trigger_push: true
+
+  trigger_pull_request: true
+
+  branches:
+    - main
+
+  package_cache: npm
+
+  sonarqube_timeout_minutes: 5
+
+  trivy_action_version: v0.36.0
+
+  trivy_filesystem_scan: true
+
+  trivy_image_scan: true
+
+  trivy_generate_sarif: true
+
+  temporary_image_name: test-image
+
+# ============================================================
+# Pipeline CD
+# ============================================================
+
+cd:
+  enabled: true
+
+  workflow_name: App CD - Build, Scan, Push and Update GitOps
+
+  workflow_file: .github/workflows/cd.yml
+
+  runner: ubuntu-latest
+
+  trigger_push: true
+
+  workflow_dispatch: true
+
+  branches:
+    - main
+
+  update_environment: dev
+
+  commit_message_template: "Update {{ application.resource_name }} image to {{ image_tag }}"
+
+# ============================================================
+# Sécurité des scans
+# ============================================================
+
+security:
+  trivy_severities:
+    - HIGH
+    - CRITICAL
+
+  cd_trivy_severities:
+    - CRITICAL
+
+  trivy_ignore_unfixed: true
+
+  # false signifie que le pipeline CD ne sera pas bloqué
+  # lorsqu'une vulnérabilité est détectée.
+  fail_cd_on_vulnerability: false
+
+  run_as_non_root: true
+
+  run_as_user: 1000
+
+  allow_privilege_escalation: false
+
+  drop_all_capabilities: true
+
+  seccomp_profile: RuntimeDefault
+
+  read_only_root_filesystem: false
+
+# ============================================================
+# Infrastructure Terraform
+# ============================================================
+
+terraform:
+  required_version: ">= 1.5.0"
+
+  providers:
+    google: "~> 7.0"
+    kubernetes: "~> 2.30"
+    helm: "~> 2.13"
+
+  backend:
+    enabled: false
+
+    # À renseigner uniquement si un backend GCS est utilisé.
+    bucket_name: ""
+
+    prefix: terraform/state
+
+# ============================================================
+# Réseau GCP
+# ============================================================
+
+network:
+  vpc_name: sample-vpc
+
+  subnet_name: sample-subnet
+
+  subnet_cidr: 10.10.0.0/16
+
+  pods_cidr: 10.20.0.0/16
+
+  services_cidr: 10.30.0.0/16
+
+  pods_range_name: pods-range
+
+  services_range_name: services-range
+
+  auto_create_subnetworks: false
+
+  enable_cloud_router: true
+
+  enable_cloud_nat: true
+
+  router_bgp_asn: 64514
+
+  nat_ip_allocate_option: AUTO_ONLY
+
+# ============================================================
+# Cluster GKE
+# ============================================================
+
+gke:
+  enabled: true
+
+  cluster_name: sample-gke-cluster
+
+  regional: true
+
+  node_locations:
+    - europe-west1-b
+
+  node_pool_name: sample-gke-cluster-node-pool
+
+  node_count: 2
+
+  machine_type: e2-standard-2
+
+  remove_default_node_pool: true
+
+  deletion_protection: false
+
+  networking_mode: VPC_NATIVE
+
+  workload_identity_enabled: true
+
+  oauth_scopes:
+    - https://www.googleapis.com/auth/cloud-platform
+
+# ============================================================
+# Artifact Registry
+# ============================================================
+
+artifact_registry:
+  enabled: true
+
+  repository_name: sample-docker-repository
+
+  location: europe-west1
+
+  format: DOCKER
+
+  description: Artifact Registry for application images
+
+# ============================================================
+# Stockage GCS
+# ============================================================
+
+storage:
+  enabled: true
+
+  bucket_name: your-gcp-project-id-dev-bucket
+
+  location: europe-west1
+
+  storage_class: STANDARD
+
+  force_destroy: false
+
+  versioning_enabled: true
+
+  uniform_bucket_level_access: true
+
+# ============================================================
+# IAM et Workload Identity
+# ============================================================
+
+iam:
+  enabled: true
+
+  gcp_service_account_id: sample-app-gsa
+
+  gcp_service_account_display_name: Application GSA
+
+  kubernetes_service_account_name: sample-app-ksa
+
+  roles:
+    - roles/storage.objectAdmin
+    - roles/artifactregistry.reader
+
+# ============================================================
+# Environnements Kubernetes
+# ============================================================
+
+environments:
+  dev:
+    enabled: true
+
+    namespace: sample-app-dev
+
+    replicas: 1
+
+    image_tag: dev
+
+    auto_sync: true
+
+    prune: true
+
+    self_heal: true
+
+    istio_injection: true
+
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+
+      limits:
+        cpu: 500m
+        memory: 256Mi
+
+  staging:
+    enabled: true
+
+    namespace: sample-app-staging
+
+    replicas: 2
+
+    image_tag: staging
+
+    auto_sync: true
+
+    prune: true
+
+    self_heal: true
+
+    istio_injection: true
+
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+
+      limits:
+        cpu: 750m
+        memory: 512Mi
+
+  prod:
+    enabled: true
+
+    namespace: sample-app-prod
+
+    replicas: 3
+
+    image_tag: prod
+
+    auto_sync: false
+
+    prune: false
+
+    self_heal: false
+
+    istio_injection: true
+
+    resources:
+      requests:
+        cpu: 250m
+        memory: 256Mi
+
+      limits:
+        cpu: "1"
+        memory: 512Mi
+
+# ============================================================
+# Probes Kubernetes
+# ============================================================
+
+health:
+  readiness:
+    enabled: true
+
+    path: /
+
+    initial_delay_seconds: 10
+
+    period_seconds: 5
+
+    timeout_seconds: 2
+
+    failure_threshold: 3
+
+  liveness:
+    enabled: true
+
+    path: /
+
+    initial_delay_seconds: 20
+
+    period_seconds: 10
+
+    timeout_seconds: 2
+
+    failure_threshold: 3
+
+# ============================================================
+# Argo CD
+# ============================================================
+
+argocd:
+  enabled: true
+
+  namespace: argocd
+
+  release_name: argocd
+
+  helm_repository: https://argoproj.github.io/argo-helm
+
+  chart: argo-cd
+
+  chart_version: "8.5.7"
+
+  server_service_type: ClusterIP
+
+  project: default
+
+  create_namespace: true
+
+# ============================================================
+# Argo Rollouts
+# ============================================================
+
+argo_rollouts:
+  enabled: true
+
+  namespace: argo-rollouts
+
+  strategy: blueGreen
+
+  revision_history_limit: 2
+
+  auto_promotion_enabled: true
+
+  auto_promotion_seconds: 20
+
+  scale_down_delay_seconds: 30
+
+  analysis:
+    enabled: true
+
+    provider: web
+
+    expected_status: 200
+
+    timeout_seconds: 10
+
+    failure_limit: 1
+
+    health_path: /
+
+# ============================================================
+# Istio
+# ============================================================
+
+istio:
+  enabled: true
+
+  namespace: istio-system
+
+  chart_version: "1.29.1"
+
+  base_release_name: istio-base
+
+  control_plane_release_name: istiod
+
+  gateway_release_name: istio-ingressgateway
+
+  gateway_service_type: LoadBalancer
+
+  sidecar_injection: true
+
+  mtls_mode: STRICT
+
+# ============================================================
+# Exposition réseau
+# ============================================================
+
+networking:
+  enabled: true
+
+  domain: sample.example.com
+
+  http_port: 80
+
+  https_port: 443
+
+  https_redirect: true
+
+  gateway_name_suffix: gateway
+
+  virtual_service_name_suffix: vs
+
+# ============================================================
+# TLS et cert-manager
+# ============================================================
+
+tls:
+  enabled: false
+
+  certificate_name: sample-app-cert
+
+  secret_name: sample-app-tls-secret
+
+  cluster_issuer_name: letsencrypt-prod
+
+  acme_server: https://acme-v02.api.letsencrypt.org/directory
+
+  # À renseigner par l'utilisateur.
+  letsencrypt_email: user@example.com
+
+  private_key_secret_name: letsencrypt-prod-account-key
+
+  challenge_type: http01
+
+  # À adapter selon le contrôleur réellement utilisé.
+  ingress_class: istio
+
+# ============================================================
+# Kyverno
+# ============================================================
+
+kyverno:
+  enabled: true
+
+  namespace: kyverno
+
+  chart_version: "3.7.1"
+
+  install_crds: true
+
+  auto_sync: true
+
+  server_side_apply: true
+
+  policies:
+    allowed_registry:
+      enabled: true
+
+      validation_failure_action: Enforce
+
+      # Cette valeur pourra aussi être calculée automatiquement.
+      pattern: >-
+        europe-west1-docker.pkg.dev/your-gcp-project-id/sample-docker-repository/*
+
+    disallow_latest:
+      enabled: true
+
+      validation_failure_action: Enforce
+
+    disallow_root:
+      enabled: true
+
+      validation_failure_action: Audit
+
+    require_resources:
+      enabled: true
+
+      validation_failure_action: Audit
+
+    require_security_context:
+      enabled: true
+
+      validation_failure_action: Audit
+
+# ============================================================
+# Observabilité
+# ============================================================
+
+monitoring:
+  enabled: true
+
+  namespace: monitoring
+
+  release_name: monitoring
+
+  helm_repository: https://prometheus-community.github.io/helm-charts
+
+  chart: kube-prometheus-stack
+
+  # À remplacer par la version réellement choisie.
+  chart_version: ""
+
+  prometheus_enabled: true
+
+  grafana_enabled: true
+
+  alertmanager_enabled: true
+
+  grafana_service_type: ClusterIP
+
+  service_monitor_enabled: false
+
+  prometheus_rules_enabled: false
+
+  custom_dashboards_enabled: false
+
+  custom_alertmanager_config_enabled: false
+
+# ============================================================
+# Fonctionnalités globales
+# ============================================================
+
+features:
+  sonarqube: true
+
+  trivy: true
+
+  workload_identity: true
+
+  artifact_registry: true
+
+  gcs_bucket: true
+
+  argocd: true
+
+  argo_rollouts: true
+
+  kyverno: true
+
+  istio: true
+
+  tls: false
+
+  observability: true
