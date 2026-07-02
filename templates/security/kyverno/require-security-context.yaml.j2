@@ -1,0 +1,31 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-security-context
+  labels:
+    app.kubernetes.io/managed-by: kyverno
+spec:
+  validationFailureAction: {{ kyverno.policies.require_security_context.validation_failure_action }}
+  background: true
+
+  rules:
+    - name: validate-container-security-context
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+
+      validate:
+        message: >-
+          Le contexte de sécurité du conteneur doit interdire
+          l'escalade de privilèges et supprimer les capacités Linux.
+
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                      - ALL

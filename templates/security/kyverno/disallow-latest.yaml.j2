@@ -1,0 +1,31 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-latest-tag
+  labels:
+    app.kubernetes.io/managed-by: kyverno
+spec:
+  validationFailureAction: {{ kyverno.policies.disallow_latest.validation_failure_action }}
+  background: true
+
+  rules:
+    - name: require-explicit-image-tag
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+
+      validate:
+        message: >-
+          L'utilisation du tag latest est interdite.
+          Une version explicite ou un SHA Git doit être utilisé.
+
+        foreach:
+          - list: "request.object.spec.containers"
+            deny:
+              conditions:
+                any:
+                  - key: "{{ '{{ element.image }}' }}"
+                    operator: EndsWith
+                    value: ":latest"

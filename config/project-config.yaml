@@ -201,6 +201,61 @@ security:
 
   read_only_root_filesystem: false
 
+security_testing:
+  sast:
+    enabled: true
+
+    provider: sonarqube
+
+    fail_pipeline_on_quality_gate: true
+
+    quality_gate_timeout_minutes: 5
+
+    scan_on_push: true
+
+    scan_on_pull_request: true
+
+    sources: src
+
+    tests: tests
+
+    coverage_report_path: coverage/lcov.info
+
+  dast:
+    enabled: true
+
+    provider: zap
+
+    # baseline, full ou api
+    scan_type: baseline
+
+    # Environnement sur lequel lancer le scan
+    target_environment: dev
+
+    # L'URL peut être générée à partir du domaine.
+    target_url: "http://127.0.0.1:3000"
+
+    # Nombre de minutes pendant lesquelles ZAP explore la cible.
+    spider_minutes: 2
+
+    fail_pipeline_on_alerts: false
+
+    allowed_risk_levels:
+      - informational
+      - low
+
+    report_formats:
+      - html
+      - json
+
+    report_directory: security-reports/zap
+
+    run_on_push: false
+
+    run_after_deployment: false
+
+    manual_trigger: true
+
 # ============================================================
 # Infrastructure Terraform
 # ============================================================
@@ -657,6 +712,10 @@ features:
   sonarqube: true
 
   trivy: true
+
+  sast: true
+
+  dast: true
 
   workload_identity: true
 

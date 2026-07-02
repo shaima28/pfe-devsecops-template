@@ -1,0 +1,28 @@
+$ErrorActionPreference = "Stop"
+
+Write-Host "Ajout du dépôt Helm Prometheus Community..."
+
+helm repo add prometheus-community `
+  "https://prometheus-community.github.io/helm-charts" `
+  --force-update
+
+helm repo update
+
+Write-Host "Création du namespace monitoring..."
+
+kubectl apply -f namespace.yaml
+
+Write-Host "Installation de kube-prometheus-stack..."
+
+helm upgrade --install `
+  "monitoring" `
+  "prometheus-community/kube-prometheus-stack" `
+  --namespace "monitoring" `
+  --values values.yaml `
+  --wait `
+  --timeout 10m
+
+Write-Host "Installation terminée."
+
+kubectl get pods `
+  --namespace "monitoring"

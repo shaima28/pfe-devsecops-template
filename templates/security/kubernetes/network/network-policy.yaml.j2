@@ -1,0 +1,40 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ application.resource_name }}-network-policy
+  namespace: {{ environment_config.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ application.resource_name }}
+    app.kubernetes.io/environment: {{ environment_name }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ application.resource_name }}
+
+  policyTypes:
+    - Ingress
+    - Egress
+
+  ingress:
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: {{ application.container_port }}
+
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53
+
+        - protocol: TCP
+          port: 53
+
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443

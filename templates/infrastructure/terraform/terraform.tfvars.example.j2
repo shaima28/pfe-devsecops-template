@@ -1,0 +1,19 @@
+gcp_project_id = "{{ project.gcp_project_id }}"
+region         = "{{ project.region }}"
+node_zone      = "{{ project.node_zone }}"
+environment    = "{{ project.environment }}"
+
+vpc_name     = "{{ network.vpc_name }}"
+subnet_name  = "{{ network.subnet_name }}"
+subnet_cidr  = "{{ network.subnet_cidr }}"
+pods_cidr    = "{{ network.pods_cidr }}"
+services_cidr = "{{ network.services_cidr }}"
+
+cluster_name   = "{{ gke.cluster_name }}"
+node_pool_name = "{{ gke.node_pool_name }}"
+node_count     = {{ gke.node_count }}
+machine_type   = "{{ gke.machine_type }}"
+
+artifact_registry_repository_name = "{{ artifact_registry.repository_name }}"
+storage_bucket_name                = "{{ storage.bucket_name }}"
+gcp_service_account_id             = "{{ iam.gcp_service_account_id }}"

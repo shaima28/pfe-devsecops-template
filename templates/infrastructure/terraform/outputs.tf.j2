@@ -1,0 +1,42 @@
+output "vpc_name" {
+  description = "Nom du réseau VPC créé."
+  value       = google_compute_network.main.name
+}
+
+output "subnetwork_name" {
+  description = "Nom du sous-réseau GKE."
+  value       = google_compute_subnetwork.gke.name
+}
+
+{% if gke.enabled %}
+output "gke_cluster_name" {
+  description = "Nom du cluster GKE."
+  value       = google_container_cluster.main.name
+}
+
+output "gke_cluster_location" {
+  description = "Région du cluster GKE."
+  value       = google_container_cluster.main.location
+}
+{% endif %}
+
+{% if artifact_registry.enabled %}
+output "artifact_registry_repository" {
+  description = "Identifiant du dépôt Artifact Registry."
+  value       = google_artifact_registry_repository.application.id
+}
+{% endif %}
+
+{% if storage.enabled %}
+output "storage_bucket_name" {
+  description = "Nom du bucket GCS."
+  value       = google_storage_bucket.application.name
+}
+{% endif %}
+
+{% if iam.enabled %}
+output "application_service_account_email" {
+  description = "Adresse du Service Account GCP de l'application."
+  value       = google_service_account.application.email
+}
+{% endif %}

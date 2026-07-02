@@ -1,0 +1,11 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: {{ environment_config.namespace }}
+  labels:
+    app.kubernetes.io/part-of: {{ project.name }}
+    environment: {{ environment_name }}
+spec:
+  mtls:
+    mode: {{ istio.mtls_mode }}

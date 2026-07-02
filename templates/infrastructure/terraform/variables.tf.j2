@@ -1,0 +1,94 @@
+variable "gcp_project_id" {
+  description = "Identifiant du projet Google Cloud."
+  type        = string
+}
+
+variable "region" {
+  description = "Région Google Cloud utilisée par l'infrastructure."
+  type        = string
+  default     = "{{ project.region }}"
+}
+
+variable "node_zone" {
+  description = "Zone utilisée par les nœuds GKE."
+  type        = string
+  default     = "{{ project.node_zone }}"
+}
+
+variable "environment" {
+  description = "Environnement principal du projet."
+  type        = string
+  default     = "{{ project.environment }}"
+}
+
+variable "vpc_name" {
+  description = "Nom du réseau VPC."
+  type        = string
+  default     = "{{ network.vpc_name }}"
+}
+
+variable "subnet_name" {
+  description = "Nom du sous-réseau GKE."
+  type        = string
+  default     = "{{ network.subnet_name }}"
+}
+
+variable "subnet_cidr" {
+  description = "Plage CIDR principale du sous-réseau."
+  type        = string
+  default     = "{{ network.subnet_cidr }}"
+}
+
+variable "pods_cidr" {
+  description = "Plage CIDR secondaire réservée aux pods."
+  type        = string
+  default     = "{{ network.pods_cidr }}"
+}
+
+variable "services_cidr" {
+  description = "Plage CIDR secondaire réservée aux services."
+  type        = string
+  default     = "{{ network.services_cidr }}"
+}
+
+variable "cluster_name" {
+  description = "Nom du cluster GKE."
+  type        = string
+  default     = "{{ gke.cluster_name }}"
+}
+
+variable "node_pool_name" {
+  description = "Nom du node pool GKE."
+  type        = string
+  default     = "{{ gke.node_pool_name }}"
+}
+
+variable "node_count" {
+  description = "Nombre initial de nœuds GKE."
+  type        = number
+  default     = {{ gke.node_count }}
+}
+
+variable "machine_type" {
+  description = "Type de machine utilisé par les nœuds GKE."
+  type        = string
+  default     = "{{ gke.machine_type }}"
+}
+
+variable "artifact_registry_repository_name" {
+  description = "Nom du dépôt Artifact Registry."
+  type        = string
+  default     = "{{ artifact_registry.repository_name }}"
+}
+
+variable "storage_bucket_name" {
+  description = "Nom du bucket GCS."
+  type        = string
+  default     = "{{ storage.bucket_name }}"
+}
+
+variable "gcp_service_account_id" {
+  description = "Identifiant du Service Account GCP de l'application."
+  type        = string
+  default     = "{{ iam.gcp_service_account_id }}"
+}

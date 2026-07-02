@@ -1,0 +1,67 @@
+$ErrorActionPreference = "Stop"
+
+Write-Host "Vérification des outils requis..."
+
+if (-not (Get-Command helm -ErrorAction SilentlyContinue)) {
+    throw "Helm n'est pas installé ou n'est pas disponible dans PATH."
+}
+
+if (-not (Get-Command kubectl -ErrorAction SilentlyContinue)) {
+    throw "kubectl n'est pas installé ou n'est pas disponible dans PATH."
+}
+
+Write-Host "Ajout du dépôt Helm officiel d'Istio..."
+
+helm repo add istio `
+  "https://istio-release.storage.googleapis.com/charts" `
+  --force-update
+
+helm repo update
+
+Write-Host "Installation des CRD et des ressources de base Istio..."
+
+helm upgrade --install `
+  "{{ istio.base_release_name }}" `
+  "istio/base" `
+  --namespace "{{ istio.namespace }}" `
+  --create-namespace `
+{% if istio.chart_version %}
+  --version "{{ istio.chart_version }}" `
+{% endif %}
+  --wait `
+  --timeout 10m
+
+Write-Host "Installation du plan de contrôle Istio..."
+
+helm upgrade --install `
+  "{{ istio.control_plane_release_name }}" `
+  "istio/istiod" `
+  --namespace "{{ istio.namespace }}" `
+{% if istio.chart_version %}
+  --version "{{ istio.chart_version }}" `
+{% endif %}
+  --wait `
+  --timeout 10m
+
+Write-Host "Installation de l'Ingress Gateway Istio..."
+
+helm upgrade --install `
+  "{{ istio.gateway_release_name }}" `
+  "istio/gateway" `
+  --namespace "{{ istio.namespace }}" `
+{% if istio.chart_version %}
+  --version "{{ istio.chart_version }}" `
+{% endif %}
+  --set "service.type={{ istio.gateway_service_type }}" `
+  --wait `
+  --timeout 10m
+
+Write-Host "Vérification des composants Istio..."
+
+kubectl get pods `
+  --namespace "{{ istio.namespace }}"
+
+kubectl get services `
+  --namespace "{{ istio.namespace }}"
+
+Write-Host "Installation d'Istio terminée avec succès."

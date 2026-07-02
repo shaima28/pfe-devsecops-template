@@ -1,0 +1,9 @@
+sonar.projectKey={{ application.resource_name }}
+sonar.projectName={{ application.display_name }}
+sonar.projectVersion={{ template.version }}
+
+sonar.sources={{ security_testing.sast.sources }}
+sonar.tests={{ security_testing.sast.tests }}
+
+sonar.sourceEncoding=UTF-8
+sonar.javascript.lcov.reportPaths={{ security_testing.sast.coverage_report_path }}

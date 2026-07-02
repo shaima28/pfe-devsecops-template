@@ -1,0 +1,57 @@
+name: {{ ci.workflow_name }}
+
+on:
+  push:
+    branches:
+{% for branch in ci.branches %}
+      - {{ branch }}
+{% endfor %}
+  pull_request:
+    branches:
+{% for branch in ci.branches %}
+      - {{ branch }}
+{% endfor %}
+
+jobs:
+  ci:
+    runs-on: {{ ci.runner }}
+
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "{{ application.runtime_version }}"
+          cache: "{{ ci.package_cache }}"
+
+      - name: Install dependencies
+        run: {{ application.install_command }}
+
+      - name: Check application syntax
+        run: {{ application.syntax_check_command }}
+
+      - name: Run tests
+        run: {{ application.test_command }}
+
+{% if security_testing.sast.enabled %}
+      - name: SonarQube SAST scan
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: {{ '${{ secrets.SONAR_TOKEN }}' }}
+          SONAR_HOST_URL: {{ '${{ vars.SONAR_HOST_URL }}' }}
+
+{% if security_testing.sast.fail_pipeline_on_quality_gate %}
+      - name: SonarQube Quality Gate
+        uses: SonarSource/sonarqube-quality-gate-action@v1
+        timeout-minutes: {{ security_testing.sast.quality_gate_timeout_minutes }}
+        env:
+          SONAR_TOKEN: {{ '${{ secrets.SONAR_TOKEN }}' }}
+{% endif %}
+{% endif %}

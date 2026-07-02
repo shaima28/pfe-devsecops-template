@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: {{ application.resource_name }}-{{ environment_name }}
+  namespace: {{ argocd.namespace }}
+
+  labels:
+    app.kubernetes.io/name: {{ application.resource_name }}
+    app.kubernetes.io/environment: {{ environment_name }}
+    app.kubernetes.io/managed-by: argocd
+
+spec:
+  project: {{ argocd.project }}
+
+  source:
+    repoURL: {{ gitops.repository_url }}
+    targetRevision: {{ gitops.branch }}
+    path: k8s/overlays/{{ environment_name }}
+
+  destination:
+    server: {{ gitops.destination_server }}
+    namespace: {{ environment_config.namespace }}
+
+{% if environment_config.auto_sync %}
+  syncPolicy:
+    automated:
+      prune: {{ environment_config.prune | lower }}
+      selfHeal: {{ environment_config.self_heal | lower }}
+
+    syncOptions:
+      - CreateNamespace={{ argocd.create_namespace | lower }}
+{% else %}
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace={{ argocd.create_namespace | lower }}
+{% endif %}

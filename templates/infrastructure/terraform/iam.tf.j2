@@ -1,0 +1,30 @@
+{% if iam.enabled %}
+resource "google_service_account" "application" {
+  project      = var.gcp_project_id
+  account_id   = var.gcp_service_account_id
+  display_name = "{{ iam.gcp_service_account_display_name }}"
+
+  depends_on = [
+    google_project_service.required_apis
+  ]
+}
+
+{% for role in iam.roles %}
+resource "google_project_iam_member" "application_role_{{ loop.index }}" {
+  project = var.gcp_project_id
+  role    = "{{ role }}"
+  member  = "serviceAccount:${google_service_account.application.email}"
+}
+{% endfor %}
+
+{% for environment_name, environment_config in environments.items() %}
+{% if environment_config.enabled %}
+resource "google_service_account_iam_member" "workload_identity_{{ environment_name }}" {
+  service_account_id = google_service_account.application.name
+  role               = "roles/iam.workloadIdentityUser"
+
+  member = "serviceAccount:${var.gcp_project_id}.svc.id.goog[{{ environment_config.namespace }}/{{ iam.kubernetes_service_account_name }}]"
+}
+{% endif %}
+{% endfor %}
+{% endif %}

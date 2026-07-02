@@ -1,0 +1,32 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-container-resources
+  labels:
+    app.kubernetes.io/managed-by: kyverno
+spec:
+  validationFailureAction: {{ kyverno.policies.require_resources.validation_failure_action }}
+  background: true
+
+  rules:
+    - name: require-requests-and-limits
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+
+      validate:
+        message: >-
+          Chaque conteneur doit définir des requests et des limits.
+
+        pattern:
+          spec:
+            containers:
+              - resources:
+                  requests:
+                    cpu: "?*"
+                    memory: "?*"
+                  limits:
+                    cpu: "?*"
+                    memory: "?*"

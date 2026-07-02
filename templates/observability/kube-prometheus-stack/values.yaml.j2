@@ -1,0 +1,74 @@
+prometheus:
+  enabled: {{ monitoring.prometheus_enabled | lower }}
+
+  prometheusSpec:
+    retention: 7d
+
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+
+grafana:
+  enabled: {{ monitoring.grafana_enabled | lower }}
+
+  service:
+    type: {{ monitoring.grafana_service_type }}
+
+  defaultDashboardsEnabled: true
+  defaultDashboardsTimezone: browser
+
+  persistence:
+    enabled: false
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+alertmanager:
+  enabled: {{ monitoring.alertmanager_enabled | lower }}
+
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+
+kubeStateMetrics:
+  enabled: true
+
+nodeExporter:
+  enabled: true
+
+prometheusOperator:
+  enabled: true
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+{% if not monitoring.service_monitor_enabled %}
+additionalServiceMonitors: []
+{% endif %}
+
+{% if not monitoring.prometheus_rules_enabled %}
+additionalPrometheusRulesMap: {}
+{% endif %}

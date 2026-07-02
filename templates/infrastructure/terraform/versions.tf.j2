@@ -1,0 +1,17 @@
+terraform {
+  required_version = "{{ terraform.required_version }}"
+
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "{{ terraform.providers.google }}"
+    }
+  }
+
+{% if terraform.backend.enabled %}
+  backend "gcs" {
+    bucket = "{{ terraform.backend.bucket_name }}"
+    prefix = "{{ terraform.backend.prefix }}"
+  }
+{% endif %}
+}

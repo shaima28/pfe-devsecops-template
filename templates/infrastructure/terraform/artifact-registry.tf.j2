@@ -1,0 +1,13 @@
+{% if artifact_registry.enabled %}
+resource "google_artifact_registry_repository" "application" {
+  project       = var.gcp_project_id
+  location      = "{{ artifact_registry.location }}"
+  repository_id = var.artifact_registry_repository_name
+  description   = "{{ artifact_registry.description }}"
+  format        = "{{ artifact_registry.format }}"
+
+  depends_on = [
+    google_project_service.required_apis
+  ]
+}
+{% endif %}

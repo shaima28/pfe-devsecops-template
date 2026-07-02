@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ environment_config.namespace }}
+  labels:
+    app.kubernetes.io/part-of: {{ project.name }}
+    environment: {{ environment_name }}
+{% if (
+    istio.enabled
+    and istio.sidecar_injection
+    and environment_config.get("istio_injection", False)
+) %}
+    istio-injection: enabled
+{% endif %}

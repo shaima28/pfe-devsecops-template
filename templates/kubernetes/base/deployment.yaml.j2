@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ application.resource_name }}
+  labels:
+    app.kubernetes.io/name: {{ application.resource_name }}
+    app.kubernetes.io/part-of: {{ project.name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ application.resource_name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ application.resource_name }}
+        app.kubernetes.io/part-of: {{ project.name }}
+    spec:
+      serviceAccountName: {{ iam.kubernetes_service_account_name }}
+      containers:
+        - name: {{ application.resource_name }}
+          image: {{ application.image_name }}:dev
+          imagePullPolicy: IfNotPresent
+          
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+
+          ports:
+            - name: http
+              containerPort: {{ application.container_port }}
+              protocol: TCP
+
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "{{ application.container_port }}"
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

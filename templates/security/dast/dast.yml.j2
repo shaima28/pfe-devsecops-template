@@ -1,0 +1,72 @@
+name: Application DAST Security
+
+on:
+{% if security_testing.dast.manual_trigger %}
+  workflow_dispatch:
+{% endif %}
+{% if security_testing.dast.run_after_deployment %}
+  workflow_run:
+    workflows:
+      - "{{ cd.workflow_name }}"
+    types:
+      - completed
+{% endif %}
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    runs-on: {{ ci.runner }}
+
+{% if security_testing.dast.manual_trigger and security_testing.dast.run_after_deployment %}
+    if: {% raw %}${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}{% endraw %}
+{% elif security_testing.dast.run_after_deployment %}
+    if: {% raw %}${{ github.event.workflow_run.conclusion == 'success' }}{% endraw %}
+{% endif %}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create report directory
+        run: mkdir -p {{ security_testing.dast.report_directory }}
+
+      - name: Wait for application
+        shell: bash
+        run: |
+          for attempt in {1..30}; do
+            STATUS=$(curl -k -s -o /dev/null -w "%{http_code}" "{{ security_testing.dast.target_url }}")
+
+            if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 500 ]; then
+              echo "Application is available with status $STATUS."
+              exit 0
+            fi
+
+            echo "Application not ready. Attempt $attempt/30."
+            sleep 10
+          done
+
+          echo "Application unavailable."
+          exit 1
+
+      - name: Run OWASP ZAP baseline scan
+        run: |
+          docker run --rm \
+            -v "${PWD}/{{ security_testing.dast.report_directory }}:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+            -t "{{ security_testing.dast.target_url }}" \
+            -m {{ security_testing.dast.spider_minutes }} \
+            -r zap-report.html \
+            -J zap-report.json \
+{% if not security_testing.dast.fail_pipeline_on_alerts %}
+            -I
+{% endif %}
+
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-dast-reports
+          path: {{ security_testing.dast.report_directory }}

@@ -1,0 +1,27 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-root-containers
+  labels:
+    app.kubernetes.io/managed-by: kyverno
+spec:
+  validationFailureAction: {{ kyverno.policies.disallow_root.validation_failure_action }}
+  background: true
+
+  rules:
+    - name: require-run-as-non-root
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+
+      validate:
+        message: >-
+          Les conteneurs doivent être exécutés avec runAsNonRoot=true.
+
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  runAsNonRoot: true

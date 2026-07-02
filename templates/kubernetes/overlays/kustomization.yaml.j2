@@ -1,0 +1,47 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: {{ environment_config.namespace }}
+
+resources:
+  - ../../base
+
+{% if iam.enabled %}
+  - security/service-account.yaml
+  - security/role.yaml
+  - security/role-binding.yaml
+  - security/network-policy.yaml
+{% endif %}
+
+{% if (
+    features.istio
+    and istio.enabled
+    and environment_config.get("istio_injection", False)
+) %}
+  - istio/namespace.yaml
+  - istio/peer-authentication.yaml
+{% endif %}
+
+{% if (
+    features.istio
+    and istio.enabled
+    and networking.enabled
+    and environment_config.get("istio_injection", False)
+) %}
+  - istio/gateway.yaml
+  - istio/virtual-service.yaml
+{% endif %}
+
+replicas:
+  - name: {{ application.resource_name }}
+    count: {{ environment_config.replicas }}
+
+images:
+  - name: {{ application.image_name }}
+    newName: {{ application.image_name }}
+    newTag: {{ environment_config.image_tag }}
+
+labels:
+  - pairs:
+      app.kubernetes.io/environment: {{ environment_name }}
+    includeSelectors: false

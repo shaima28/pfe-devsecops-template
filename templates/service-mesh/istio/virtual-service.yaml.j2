@@ -1,0 +1,23 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ application.resource_name }}-{{ networking.virtual_service_name_suffix }}
+  namespace: {{ environment_config.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ application.resource_name }}
+    app.kubernetes.io/part-of: {{ project.name }}
+    environment: {{ environment_name }}
+spec:
+  hosts:
+    - "{{ networking.domain }}"
+
+  gateways:
+    - {{ application.resource_name }}-{{ networking.gateway_name_suffix }}
+
+  http:
+    - name: {{ environment_name }}-application-route
+      route:
+        - destination:
+            host: {{ application.resource_name }}
+            port:
+              number: {{ application.service_port }}

@@ -1,0 +1,19 @@
+{% if storage.enabled %}
+resource "google_storage_bucket" "application" {
+  name          = var.storage_bucket_name
+  project       = var.gcp_project_id
+  location      = "{{ storage.location }}"
+  storage_class = "{{ storage.storage_class }}"
+
+  force_destroy               = {{ storage.force_destroy | lower }}
+  uniform_bucket_level_access = {{ storage.uniform_bucket_level_access | lower }}
+
+  versioning {
+    enabled = {{ storage.versioning_enabled | lower }}
+  }
+
+  depends_on = [
+    google_project_service.required_apis
+  ]
+}
+{% endif %}

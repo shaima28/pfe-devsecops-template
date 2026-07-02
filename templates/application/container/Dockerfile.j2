@@ -1,0 +1,16 @@
+FROM {{ application.base_image }}
+
+WORKDIR {{ application.workdir }}
+
+COPY package.json package-lock.json ./
+
+RUN npm ci --omit=dev
+
+COPY . .
+
+ENV NODE_ENV=production
+ENV PORT={{ application.container_port }}
+
+EXPOSE {{ application.container_port }}
+
+CMD ["npm", "start"]

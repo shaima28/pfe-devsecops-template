@@ -1,0 +1,36 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: {{ application.resource_name }}-{{ networking.gateway_name_suffix }}
+  namespace: {{ environment_config.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ application.resource_name }}
+    app.kubernetes.io/part-of: {{ project.name }}
+    environment: {{ environment_name }}
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: {{ networking.http_port }}
+        name: http
+        protocol: HTTP
+      hosts:
+        - "{{ networking.domain }}"
+{% if (
+    networking.get("https_redirect", False)
+    and networking.get("tls_secret_name")
+) %}
+      tls:
+        httpsRedirect: true
+
+    - port:
+        number: {{ networking.https_port }}
+        name: https
+        protocol: HTTPS
+      hosts:
+        - "{{ networking.domain }}"
+      tls:
+        mode: SIMPLE
+        credentialName: {{ networking.tls_secret_name }}
+{% endif %}
